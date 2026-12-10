@@ -8,49 +8,44 @@ import exception.InvalidDataException;
  */
 public abstract class Animal {
 
-    public static final String[] CONDITIONS = {"Injured", "Trapped", "Displaced", "Abandoned"};
+    private AnimalCondition condition;
 
-    private String condition;
-
-    public Animal(String condition) throws InvalidDataException {
+    public Animal(AnimalCondition condition) throws InvalidDataException {
         setCondition(condition);
     }
 
-    public String getCondition() {
+    public AnimalCondition getCondition() {
         return condition;
     }
 
-    public void setCondition(String condition) throws InvalidDataException {
-        if (condition != null) {
-            for (String allowed : CONDITIONS) {
-                if (allowed.equalsIgnoreCase(condition.trim())) {
-                    this.condition = allowed;
-                    return;
-                }
-            }
+    public void setCondition(AnimalCondition condition) throws InvalidDataException {
+        if (condition == null) {
+            throw new InvalidDataException("Animal condition is missing.");
         }
-        throw new InvalidDataException("Invalid animal condition: " + condition
-                + ". Use Injured, Trapped, Displaced or Abandoned.");
+        this.condition = condition;
     }
 
-    /** Each subclass returns its own category: Bird, Reptile or Mammal. */
-    public abstract String getCategory();
+    /** Each subclass returns its own type: BIRD, REPTILE or MAMMAL. */
+    public abstract AnimalType getCategory();
 
-    /** Creates the correct type of animal from the text the user typed. */
-    public static Animal createAnimal(String type, String condition) throws InvalidDataException {
+    /** Creates the correct subclass for the given type. */
+    public static Animal createAnimal(AnimalType type, AnimalCondition condition) throws InvalidDataException {
         if (type == null) {
             throw new InvalidDataException("Animal type is missing.");
         }
-        switch (type.trim().toLowerCase()) {
-            case "bird":
+        switch (type) {
+            case BIRD:
                 return new Bird(condition);
-            case "reptile":
+            case REPTILE:
                 return new Reptile(condition);
-            case "mammal":
-                return new Mammal(condition);
             default:
-                throw new InvalidDataException("Invalid animal type: " + type + ". Use Bird, Reptile or Mammal.");
+                return new Mammal(condition);
         }
+    }
+
+    /** Same as above, but from text (used when reading the CSV file). */
+    public static Animal createAnimal(String type, String condition) throws InvalidDataException {
+        return createAnimal(AnimalType.fromText(type), AnimalCondition.fromText(condition));
     }
 
     @Override

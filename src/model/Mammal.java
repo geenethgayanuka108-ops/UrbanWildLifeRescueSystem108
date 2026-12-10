@@ -4,12 +4,12 @@ import exception.InvalidDataException;
 
 public class Mammal extends Animal {
 
-    public  Mammal(String condition) throws InvalidDataException {
+    public Mammal(AnimalCondition condition) throws InvalidDataException {
         super(condition);
     }
 
     @Override
-    public String getCategory() {
-        return "Mammal";
+    public AnimalType getCategory() {
+        return AnimalType.MAMMAL;
     }
 }

@@ -2,7 +2,9 @@ package model;
 
 import exception.InvalidDataException;
 
-
+/**
+ * A piece of rescue equipment, for example "Animal Carrier".
+ */
 public class Equipment {
 
     private String name;

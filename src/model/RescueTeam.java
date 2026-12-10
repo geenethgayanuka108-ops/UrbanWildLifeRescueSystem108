@@ -8,41 +8,35 @@ import java.util.ArrayList;
 /**
  * A rescue team and its profile.
  */
-public class RescueTeam implements CsvSerializable {
-
-    public static final String[] CATEGORIES = {"Bird", "Reptile", "Mammal"};
-    public static final String[] STATUSES = {"Available", "Assigned", "Unavailable"};
+public class RescueTeam {
 
     private String teamId;
     private ArrayList<String> members;
-    private ArrayList<String> animalCategories;
+    private ArrayList<AnimalType> animalTypes;
     private ArrayList<String> skills;
     private ArrayList<Equipment> equipment;
-    private String status;
+    private TeamStatus status;
     private int maxIncidents;
     private int currentWorkload;
 
-    public RescueTeam(String teamId, ArrayList<String> members, ArrayList<String> animalCategories,
+    public RescueTeam(String teamId, ArrayList<String> members, ArrayList<AnimalType> animalTypes,
                       ArrayList<String> skills, ArrayList<Equipment> equipment,
-                      String status, int maxIncidents) throws InvalidDataException {
+                      TeamStatus status, int maxIncidents) throws InvalidDataException {
         if (teamId == null || teamId.trim().isEmpty()) {
             throw new InvalidDataException("Team ID must not be empty.");
         }
         if (members == null || members.isEmpty()) {
             throw new InvalidDataException("Team " + teamId + " must have at least one member.");
         }
-        if (animalCategories == null || animalCategories.isEmpty()) {
-            throw new InvalidDataException("Team " + teamId + " must handle at least one animal category.");
+        if (animalTypes == null || animalTypes.isEmpty()) {
+            throw new InvalidDataException("Team " + teamId + " must handle at least one animal type.");
         }
         if (maxIncidents < 1) {
             throw new InvalidDataException("Maximum number of incidents must be at least 1.");
         }
         this.teamId = teamId.trim().toUpperCase();
         this.members = members;
-        this.animalCategories = new ArrayList<>();
-        for (String category : animalCategories) {
-            this.animalCategories.add(checkCategory(category));
-        }
+        this.animalTypes = animalTypes;
         this.skills = (skills == null) ? new ArrayList<>() : skills;
         this.equipment = (equipment == null) ? new ArrayList<>() : equipment;
         setStatus(status);
@@ -60,8 +54,8 @@ public class RescueTeam implements CsvSerializable {
         return members;
     }
 
-    public ArrayList<String> getAnimalCategories() {
-        return animalCategories;
+    public ArrayList<AnimalType> getAnimalTypes() {
+        return animalTypes;
     }
 
     public ArrayList<String> getSkills() {
@@ -72,7 +66,7 @@ public class RescueTeam implements CsvSerializable {
         return equipment;
     }
 
-    public String getStatus() {
+    public TeamStatus getStatus() {
         return status;
     }
 
@@ -84,16 +78,11 @@ public class RescueTeam implements CsvSerializable {
         return currentWorkload;
     }
 
-    public void setStatus(String status) throws InvalidDataException {
-        if (status != null) {
-            for (String allowed : STATUSES) {
-                if (allowed.equalsIgnoreCase(status.trim())) {
-                    this.status = allowed;
-                    return;
-                }
-            }
+    public void setStatus(TeamStatus status) throws InvalidDataException {
+        if (status == null) {
+            throw new InvalidDataException("Team status is missing.");
         }
-        throw new InvalidDataException("Invalid team status: " + status + ". Use Available, Assigned or Unavailable.");
+        this.status = status;
     }
 
     /** Used when a team is loaded from the CSV file. */
@@ -106,13 +95,8 @@ public class RescueTeam implements CsvSerializable {
 
     // ---------- checks used by TeamMatcher ----------
 
-    public boolean canHandle(String category) {
-        for (String handled : animalCategories) {
-            if (handled.equalsIgnoreCase(category)) {
-                return true;
-            }
-        }
-        return false;
+    public boolean canHandle(AnimalType type) {
+        return animalTypes.contains(type);       // enums can be compared directly
     }
 
     public boolean hasSkill(String skill) {
@@ -142,7 +126,7 @@ public class RescueTeam implements CsvSerializable {
 
     /** A team can take another incident if it is not Unavailable and is below its maximum. */
     public boolean hasCapacity() {
-        return !status.equals("Unavailable") && currentWorkload < maxIncidents;
+        return status != TeamStatus.UNAVAILABLE && currentWorkload < maxIncidents;
     }
 
     // ---------- workload ----------
@@ -152,28 +136,28 @@ public class RescueTeam implements CsvSerializable {
             throw new TeamUnavailableException("Team " + teamId + " cannot take another incident.");
         }
         currentWorkload++;
-        status = "Assigned";
+        status = TeamStatus.ASSIGNED;
     }
 
     public void removeIncident() {
         if (currentWorkload > 0) {
             currentWorkload--;
         }
-        if (currentWorkload == 0 && status.equals("Assigned")) {
-            status = "Available";
+        if (currentWorkload == 0 && status == TeamStatus.ASSIGNED) {
+            status = TeamStatus.AVAILABLE;
         }
     }
 
-    private String checkCategory(String category) throws InvalidDataException {
-        for (String allowed : CATEGORIES) {
-            if (allowed.equalsIgnoreCase(category.trim())) {
-                return allowed;
-            }
+    /** "Bird, Mammal" style text, used in toCsv() and toString(). */
+    private String typesAsText(String separator) {
+        ArrayList<String> names = new ArrayList<>();
+        for (AnimalType type : animalTypes) {
+            names.add(type.toString());
         }
-        throw new InvalidDataException("Invalid animal category: " + category + ". Use Bird, Reptile or Mammal.");
+        return String.join(separator, names);
     }
 
-    @Override
+    /** Returns this object as one line of the CSV file. */
     public String toCsv() {
         ArrayList<String> equipmentNames = new ArrayList<>();
         for (Equipment item : equipment) {
@@ -181,7 +165,7 @@ public class RescueTeam implements CsvSerializable {
         }
         return teamId + ","
                 + String.join(";", members) + ","
-                + String.join(";", animalCategories) + ","
+                + typesAsText(";") + ","
                 + String.join(";", skills) + ","
                 + String.join(";", equipmentNames) + ","
                 + status + ","
@@ -192,7 +176,7 @@ public class RescueTeam implements CsvSerializable {
     @Override
     public String toString() {
         return teamId + " | " + status + " | Workload " + currentWorkload + "/" + maxIncidents
-                + " | Handles: " + String.join(", ", animalCategories)
+                + " | Handles: " + typesAsText(", ")
                 + " | Skills: " + String.join(", ", skills)
                 + " | Equipment: " + equipment;
     }

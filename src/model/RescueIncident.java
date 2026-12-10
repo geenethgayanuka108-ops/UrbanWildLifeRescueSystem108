@@ -7,28 +7,24 @@ import java.util.ArrayList;
 /**
  * One reported wildlife incident.
  */
-public class RescueIncident implements CsvSerializable {
-
-    public static final String[] RISK_LEVELS = {"Low", "Medium", "High"};
-    public static final String[] PRIORITY_LEVELS = {"Critical", "High", "Medium", "Low"};
-    public static final String[] STATUSES = {"Pending Assignment", "Assigned", "In Progress", "Completed"};
+public class RescueIncident {
 
     private String incidentId;
     private Animal animal;
     private String location;
-    private String locationRisk;
+    private RiskLevel locationRisk;
     private int numberOfAnimals;
     private boolean immediateDanger;
     private ArrayList<Equipment> requiredEquipment;
     private Reporter reporter;
 
     private int priorityScore;
-    private String priorityLevel;
-    private String status;
+    private PriorityLevel priorityLevel;
+    private IncidentStatus status;
     private RescueTeam assignedTeam;
     private RescueCoordinator assignedBy;
 
-    public RescueIncident(String incidentId, Animal animal, String location, String locationRisk,
+    public RescueIncident(String incidentId, Animal animal, String location, RiskLevel locationRisk,
                           int numberOfAnimals, boolean immediateDanger,
                           ArrayList<Equipment> requiredEquipment, Reporter reporter) throws InvalidDataException {
         if (incidentId == null || incidentId.trim().isEmpty()) {
@@ -40,6 +36,9 @@ public class RescueIncident implements CsvSerializable {
         if (location == null || location.trim().isEmpty()) {
             throw new InvalidDataException("Location is missing.");
         }
+        if (locationRisk == null) {
+            throw new InvalidDataException("Location risk is missing.");
+        }
         if (numberOfAnimals < 1) {
             throw new InvalidDataException("Number of animals must be at least 1.");
         }
@@ -49,12 +48,12 @@ public class RescueIncident implements CsvSerializable {
         this.incidentId = incidentId.trim().toUpperCase();
         this.animal = animal;
         this.location = location.trim();
-        this.locationRisk = checkValue(locationRisk, RISK_LEVELS, "location risk");
+        this.locationRisk = locationRisk;
         this.numberOfAnimals = numberOfAnimals;
         this.immediateDanger = immediateDanger;
         this.requiredEquipment = (requiredEquipment == null) ? new ArrayList<>() : requiredEquipment;
         this.reporter = reporter;
-        this.status = "Pending Assignment";   // every new incident starts here
+        this.status = IncidentStatus.PENDING_ASSIGNMENT;   // every new incident starts here
     }
 
     // ---------- getters ----------
@@ -71,7 +70,7 @@ public class RescueIncident implements CsvSerializable {
         return location;
     }
 
-    public String getLocationRisk() {
+    public RiskLevel getLocationRisk() {
         return locationRisk;
     }
 
@@ -95,11 +94,11 @@ public class RescueIncident implements CsvSerializable {
         return priorityScore;
     }
 
-    public String getPriorityLevel() {
+    public PriorityLevel getPriorityLevel() {
         return priorityLevel;
     }
 
-    public String getStatus() {
+    public IncidentStatus getStatus() {
         return status;
     }
 
@@ -113,52 +112,33 @@ public class RescueIncident implements CsvSerializable {
 
     // ---------- behaviour ----------
 
-    /** The rescue skill a team needs depends on the animal's condition. */
+    /** The rescue skill a team needs is stored in the AnimalCondition enum. */
     public String getRequiredSkill() {
-        switch (animal.getCondition()) {
-            case "Injured":
-                return "First Aid";
-            case "Trapped":
-                return "Extraction";
-            case "Displaced":
-                return "Relocation";
-            default:
-                return "Care";      // Abandoned
-        }
+        return animal.getCondition().getRequiredSkill();
     }
 
-    public void setPriority(int score, String level) throws InvalidDataException {
-        if (score < 0) {
-            throw new InvalidDataException("Invalid priority information: score cannot be negative.");
+    public void setPriority(int score, PriorityLevel level) throws InvalidDataException {
+        if (score < 0 || level == null) {
+            throw new InvalidDataException("Invalid priority information: score " + score + ", level " + level + ".");
         }
-        this.priorityLevel = checkValue(level, PRIORITY_LEVELS, "priority level");
         this.priorityScore = score;
+        this.priorityLevel = level;
     }
 
-    public void setStatus(String status) throws InvalidDataException {
-        this.status = checkValue(status, STATUSES, "incident status");
+    public void setStatus(IncidentStatus status) throws InvalidDataException {
+        if (status == null) {
+            throw new InvalidDataException("Incident status is missing.");
+        }
+        this.status = status;
     }
 
     public void assignTeam(RescueTeam team, RescueCoordinator coordinator) {
         this.assignedTeam = team;
         this.assignedBy = coordinator;
-        this.status = "Assigned";
+        this.status = IncidentStatus.ASSIGNED;
     }
 
-    /** Returns the allowed value with standard spelling, or throws if the value is not allowed. */
-    private String checkValue(String value, String[] allowedValues, String fieldName) throws InvalidDataException {
-        if (value != null) {
-            for (String allowed : allowedValues) {
-                if (allowed.equalsIgnoreCase(value.trim())) {
-                    return allowed;
-                }
-            }
-        }
-        throw new InvalidDataException("Invalid " + fieldName + ": " + value
-                + ". Use " + String.join(", ", allowedValues) + ".");
-    }
-
-    @Override
+    /** Returns this object as one line of the CSV file. */
     public String toCsv() {
         ArrayList<String> equipmentNames = new ArrayList<>();
         for (Equipment item : requiredEquipment) {
@@ -167,7 +147,7 @@ public class RescueIncident implements CsvSerializable {
         String teamId = (assignedTeam == null) ? "" : assignedTeam.getTeamId();
         String coordinatorId = (assignedBy == null) ? "" : assignedBy.getStaffId();
         String coordinatorName = (assignedBy == null) ? "" : assignedBy.getName();
-        String level = (priorityLevel == null) ? "" : priorityLevel;
+        String level = (priorityLevel == null) ? "" : priorityLevel.toString();
 
         return incidentId + ","
                 + animal.getCategory() + ","

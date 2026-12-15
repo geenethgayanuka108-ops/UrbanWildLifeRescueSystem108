@@ -1,0 +1,5 @@
+teamId,members,animalTypes,skills,equipment,status,maxIncidents,currentWorkload
+T001,Nimal Perera;Kasun Silva,Bird,First Aid;Extraction,Climbing Equipment;Animal Carrier,Available,2,0
+T002,Amali Fernando;Ruwan Jayasinghe,Mammal;Reptile,First Aid;Relocation;Care,Animal Carrier;Catch Pole,Available,3,0
+T003,Dilani Wickrama;Saman Kumara,Bird;Mammal,Extraction;Relocation,Climbing Equipment;Rooftop Ladder,Available,1,0
+T004,Hasini Perera;Chamod Silva,Reptile,First Aid;Care,Catch Pole;Animal Carrier,Unavailable,2,0
